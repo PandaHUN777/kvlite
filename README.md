@@ -42,12 +42,12 @@ What exists today is phase 1's first step only. The library target ([`src/lib.rs
 
 | Command | Reply |
 | --- | --- |
-| `put <key> <value>` | `OK`. The value is the rest of the line after the key, so it may contain spaces. |
+| `put <key> <value>` | `OK`. After the key, one whitespace character separates the value. The rest of the line is stored unchanged, including leading and trailing spaces. A separator with nothing after it stores an empty value. |
 | `get <key>` | The value, or `(nil)` if the key is absent. |
 | `del <key>` | `OK` if the key was removed, `(nil)` if it was absent. |
 | `help` | The usage. |
 
-Blank lines are skipped. An unknown command or a wrong number of arguments prints `ERR <reason>` and the shell carries on; at the end of input it exits 0. The prompt goes to stderr, and only when stdin is a terminal, so piped output is exactly the replies. Nothing is persisted yet: every run starts empty, and the write-ahead log is the next planned feature (KVL-002).
+Keys cannot contain whitespace, and values cannot span lines. Blank lines are skipped. An unknown command or a wrong number of arguments prints `ERR <reason>` and the shell carries on; at the end of input it exits 0. The prompt goes to stderr, and only when stdin is a terminal, so piped output is exactly the replies. Nothing is persisted yet: every run starts empty, and the write-ahead log is the next planned feature (KVL-002).
 
 ## How it grows
 

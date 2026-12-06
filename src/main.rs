@@ -19,10 +19,12 @@ const USAGE: &str = concat!(
     "Usage: kvlite [-h | --help]\n",
     "\n",
     "Reads one command per line from stdin and prints one reply per command:\n",
-    "  put <key> <value>   set key to value (the rest of the line) -> OK\n",
+    "  put <key> <value>   set key to the text after one whitespace separator -> OK\n",
+    "                      whitespace in the value is kept; a separator alone stores empty text\n",
     "  get <key>           the value, or (nil) if the key is absent\n",
     "  del <key>           remove the key -> OK, or (nil) if it was absent\n",
     "  help                this help\n",
+    "Keys cannot contain whitespace; values cannot span lines.\n",
     "Blank lines are skipped; a bad command prints ERR <reason>. EOF (Ctrl-D) exits.\n",
 );
 
@@ -94,15 +96,19 @@ fn prompt(interactive: bool) {
 /// for a blank line. A malformed or unknown command gets `ERR <reason>`.
 fn execute(db: &mut MemStore, line: &str) -> Option<String> {
     let (command, args) = split_word(line);
+    let args = args.unwrap_or_default();
     let (key, value) = split_word(args);
-    // `get` and `del` take exactly one key; `put` takes a key and a value.
-    let one_key = !key.is_empty() && value.is_empty();
+    // `get` and `del` ignore trailing whitespace, unlike the value passed to `put`.
+    let one_key = !key.is_empty() && value.unwrap_or_default().trim().is_empty();
     let reply = match command {
         "" => return None,
-        "put" if !value.is_empty() => {
-            db.put(key.to_owned(), value.to_owned());
-            OK.to_owned()
-        }
+        "put" => match value {
+            Some(value) if !key.is_empty() => {
+                db.put(key.to_owned(), value.to_owned());
+                OK.to_owned()
+            }
+            _ => "ERR usage: put <key> <value>".to_owned(),
+        },
         "get" if one_key => db.get(key).unwrap_or_else(|| NIL.to_owned()),
         "del" if one_key => {
             if db.delete(key) {
@@ -111,8 +117,7 @@ fn execute(db: &mut MemStore, line: &str) -> Option<String> {
                 NIL.to_owned()
             }
         }
-        "help" if args.is_empty() => USAGE.trim_end().to_owned(),
-        "put" => "ERR usage: put <key> <value>".to_owned(),
+        "help" if args.trim().is_empty() => USAGE.trim_end().to_owned(),
         "get" => "ERR usage: get <key>".to_owned(),
         "del" => "ERR usage: del <key>".to_owned(),
         "help" => "ERR usage: help".to_owned(),
@@ -121,12 +126,12 @@ fn execute(db: &mut MemStore, line: &str) -> Option<String> {
     Some(reply)
 }
 
-/// Splits off the first whitespace-separated word of `s`. Both parts come back
-/// trimmed, so the rest of the line keeps only its inner spaces.
-fn split_word(s: &str) -> (&str, &str) {
-    let s = s.trim();
+/// Splits off the first word, consuming exactly one separator after the word.
+/// An explicit separator with nothing after it is distinct from no separator.
+fn split_word(s: &str) -> (&str, Option<&str>) {
+    let s = s.trim_start();
     match s.split_once(char::is_whitespace) {
-        Some((word, rest)) => (word, rest.trim_start()),
-        None => (s, ""),
+        Some((word, rest)) => (word, Some(rest)),
+        None => (s, None),
     }
 }

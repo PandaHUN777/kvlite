@@ -43,7 +43,7 @@ Phases are the build order: an agent picks the earliest unserved requirement fir
 
 ### 4.1 Phase 1 — Foundation
 
-- FR1: In-memory get/put/delete API with unit tests
+- FR1: In-memory get/put/delete API with unit tests. The CLI put command preserves the value after the key's first whitespace separator, including an explicitly empty value.
 - FR2: Write-ahead log with crash recovery
 
 ### 4.2 Phase 2 — Core

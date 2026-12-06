@@ -68,6 +68,26 @@ fn value_is_the_rest_of_the_line_and_blank_lines_are_skipped() {
 }
 
 #[test]
+fn put_preserves_leading_and_trailing_value_whitespace() {
+    let out = kvlite(&[], b"put k   lead and trail  \t\r\nget k   \r\n");
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"OK\n  lead and trail  \t\n");
+}
+
+#[test]
+fn put_distinguishes_empty_values_from_missing_values() {
+    let out = kvlite(
+        &[],
+        b"put k\t\nput s  \nput missing\nget k\nget s\nget missing\n",
+    );
+    assert!(out.status.success());
+    assert_eq!(
+        out.stdout,
+        b"OK\nOK\nERR usage: put <key> <value>\n\n \n(nil)\n"
+    );
+}
+
+#[test]
 fn invalid_utf8_line_prints_err_and_the_shell_carries_on() {
     let out = kvlite(&[], b"put a 1\nget \xff\nget a\n");
     assert!(out.status.success());
